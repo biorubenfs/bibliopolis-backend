@@ -19,7 +19,7 @@ Atributos de un libro:
 Da de alta un libro en el catálogo. **Solo administradores.** El body indica la forma del alta con `mode`:
 
 - `sources`: el servidor consulta las fuentes externas con el ISBN y guarda lo que devuelven, portada incluida. No acepta datos del cliente. Una fuente puede devolver los datos de otra edición, con otro ISBN.
-- `manual`: el administrador escribe el ISBN, el título y los autores. El libro se crea **sin portada** (`{ "source": null, "value": null }`); la [tarea semanal](#notas-de-implementacion) la añadirá si alguna fuente la tiene, o el administrador puede elegirla con [`PATCH /books/:id`](#patch-booksid).
+- `manual`: el administrador escribe el ISBN, el título y los autores. El libro se crea **sin portada** (`{ "source": null, "value": null }`); la [tarea semanal](#notas-de-implementacion) la añadirá si alguna fuente la tiene, o el administrador puede elegirla con [`PATCH /books/:id`](#patch-booksid). Cada ejecución queda registrada y los administradores pueden consultarla en [Task Runs](task-runs.md).
 
 Antes de consultar las fuentes se comprueba que el libro (por cualquiera de sus dos ISBN) no esté ya en el catálogo.
 
@@ -315,4 +315,4 @@ La fuente elegida ha fallado (`SOURCES UNAVAILABLE ERROR`). No se guarda ningún
 
 ## Notas de implementación
 
-- Semanalmente se ejecuta una tarea que intenta completar los libros sin autores o sin portada consultando las fuentes externas. Solo rellena lo que falta, así que no pisa las correcciones de un administrador; pero si un administrador deja un libro sin autores o sin portada, la tarea puede volver a rellenarlo. Los cambios se propagan a los [user books](user-books.md) en la misma transacción, como en [`PATCH /books/:id`](#patch-booksid).
+- Semanalmente se ejecuta una tarea que intenta completar los libros sin autores o sin portada consultando las fuentes externas. Solo rellena lo que falta, así que no pisa las correcciones de un administrador; pero si un administrador deja un libro sin autores o sin portada, la tarea puede volver a rellenarlo. Los cambios se propagan a los [user books](user-books.md) en la misma transacción, como en [`PATCH /books/:id`](#patch-booksid). Cada ejecución queda registrada y los administradores pueden consultarla en [Task Runs](task-runs.md).

@@ -17,6 +17,7 @@ API REST de Bibliopolis para gestionar usuarios, sus bibliotecas personales y lo
 | [Tags](api/tags.md)              | `/tags`       | Etiquetas para clasificar y filtrar las bibliotecas                      |
 | [Notifications](api/notifications.md) | `/notifications` | Notificaciones del usuario dentro de la aplicación              |
 | [Notification Templates](api/notification-templates.md) | `/notification-templates` | Textos de las notificaciones, editables por los administradores |
+| [Task Runs](api/task-runs.md) | `/task-runs` | Historial de las tareas programadas (sincronización de libros con las fuentes), para los administradores |
 
 Además, `GET /` es un endpoint público de estado:
 
@@ -154,6 +155,7 @@ Todos los errores tienen el mismo formato:
 | 409    | `IMPORT ALREADY ACTIVE`     | El usuario ya tiene una importación en curso                      |
 | 409    | `TAG LIMIT REACHED`         | El usuario ya tiene el máximo de etiquetas personales             |
 | 409    | `LIBRARY MEMBERS LIMIT REACHED` | La biblioteca ya tiene el máximo de miembros                  |
+| 409    | `TASK ALREADY RUNNING`      | La tarea programada ya tiene una ejecución en curso               |
 | 422    | `COVER NOT AVAILABLE`       | La fuente elegida no tiene portada para el libro                  |
 | 413    | `IMPORT FILE TOO LARGE`     | El fichero de una importación supera el límite de tamaño          |
 | 429    | `TOO MANY REQUESTS ERROR`   | Demasiados intentos de login fallidos, o demasiadas invitaciones fallidas a bibliotecas |
