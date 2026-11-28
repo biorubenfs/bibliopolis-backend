@@ -1,20 +1,19 @@
 import { schedule, ScheduledTask } from 'node-cron'
 import logger from '../logger.js'
-import { syncBooksFromSources } from './update-incomplete-books.task.js'
+import { TaskName, TaskRunTrigger } from '../resources/task-runs/task-runs.interfaces.js'
+import { startTaskRun } from './task-runner.js'
 
 interface CronTaskDefinition {
-  name: string
+  name: TaskName
   schedule: string
   enabled: boolean
-  task: () => Promise<void>
 }
 
 const cronTasks: CronTaskDefinition[] = [
   {
-    name: 'sync-books-from-sources',
+    name: TaskName.SyncBooksFromSources,
     schedule: '0 3 * * 6', // every Saturday at 3:00 AM
-    enabled: true,
-    task: syncBooksFromSources
+    enabled: true
   }
 ]
 
@@ -28,12 +27,12 @@ export function startCronTasks (): ScheduledTask[] {
     }
 
     const scheduled = schedule(definition.schedule, async () => {
-      logger.info(`[ task ] task started ${definition.name}`)
       try {
-        await definition.task()
-        logger.info(`[ task ] task finished ${definition.name}`)
+        const { done } = await startTaskRun(definition.name, TaskRunTrigger.Cron)
+        await done
       } catch (err) {
-        logger.error(`[ task ] task failed ${definition.name}`, err)
+        // The run could not even be created, e.g. an admin launched it by hand and it is still in progress
+        logger.error(`[ task ] task not started ${definition.name}`, err)
       }
     })
 

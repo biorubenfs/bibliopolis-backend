@@ -17,6 +17,7 @@ import sharedLibrariesRouter from './resources/shared-libraries/shared-libraries
 import tagsRouter from './resources/tags/tags.router.js'
 import notificationsRouter from './resources/notifications/notifications.router.js'
 import notificationTemplatesRouter from './resources/notification-templates/notification-templates.router.js'
+import taskRunsRouter from './resources/task-runs/task-runs.router.js'
 
 import { readFile } from 'fs/promises'
 const pkg = JSON.parse(await readFile('./package.json', 'utf-8'))
@@ -74,6 +75,7 @@ export default class Server {
     this.express.use('/tags', checkRegular, tagsRouter)
     this.express.use('/notifications', checkRegular, notificationsRouter)
     this.express.use('/notification-templates', checkAdmin, notificationTemplatesRouter)
+    this.express.use('/task-runs', checkAdmin, taskRunsRouter)
 
     // error handling
     this.express.use(errorHandler)

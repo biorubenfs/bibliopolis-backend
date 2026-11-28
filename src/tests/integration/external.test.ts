@@ -7,7 +7,8 @@ import { makeJwt } from '../../resources/auth/auth.utils.js'
 import booksDao from '../../resources/books/books.dao.js'
 import { Role } from '../../resources/users/users.interfaces.js'
 import Server from '../../server.js'
-import { syncBooksFromSources } from '../../tasks/update-incomplete-books.task.js'
+import { TaskName, TaskRunTrigger } from '../../resources/task-runs/task-runs.interfaces.js'
+import { startTaskRun } from '../../tasks/task-runner.js'
 import testUtils from '../utils/utils.js'
 
 // The server from global-setup runs in another process, out of reach of a fetch stub.
@@ -193,7 +194,7 @@ describe('syncBooksFromSources', () => {
       notFound
     )
 
-    await syncBooksFromSources()
+    await (await startTaskRun(TaskName.SyncBooksFromSources, TaskRunTrigger.Manual)).done
 
     const failingBook = await booksDao.collection.findOne({ _id: 'sync-failing-book' })
     const workingBook = await booksDao.collection.findOne({ _id: 'sync-working-book' })

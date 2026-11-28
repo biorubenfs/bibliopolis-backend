@@ -4,12 +4,15 @@ import librariesDao from './resources/libraries/libraries.dao.js'
 import usersDao from './resources/users/users.dao.js'
 import Server from './server.js'
 import { startCronTasks } from './tasks/scheduler.js'
+import { interruptStaleTaskRuns } from './tasks/task-runner.js'
 import booksDao from './resources/books/books.dao.js'
 import userBooksDao from './resources/user-books/user-books.dao.js'
 import importsDao from './resources/imports/imports.dao.js'
 import importItemsDao from './resources/imports/import-items.dao.js'
 import tagsDao from './resources/tags/tags.dao.js'
 import notificationsDao from './resources/notifications/notifications.dao.js'
+import taskRunsDao from './resources/task-runs/task-runs.dao.js'
+import taskRunItemsDao from './resources/task-runs/task-run-items.dao.js'
 import importsWorker from './resources/imports/imports.worker.js'
 
 export default class App {
@@ -38,7 +41,10 @@ export default class App {
     await importItemsDao.init()
     await tagsDao.init()
     await notificationsDao.init()
+    await taskRunsDao.init()
+    await taskRunItemsDao.init()
 
+    await interruptStaleTaskRuns()
     startCronTasks()
     await importsWorker.start()
 
