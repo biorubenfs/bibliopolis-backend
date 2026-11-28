@@ -12,7 +12,9 @@ export enum EntityType {
   SharedLibraryBooks = 'shared-library-books',
   SharedLibraryOwners = 'shared-library-owners',
   Notifications = 'notifications',
-  NotificationTemplates = 'notification-templates'
+  NotificationTemplates = 'notification-templates',
+  TaskRuns = 'task-runs',
+  TaskRunItems = 'task-run-items'
 }
 
 export interface ResultEntityObject {

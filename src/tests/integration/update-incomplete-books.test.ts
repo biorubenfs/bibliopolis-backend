@@ -1,10 +1,14 @@
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import config from '../../config.js'
 import mongo from '../../mongo.js'
 import booksDao from '../../resources/books/books.dao.js'
 import { BooksSource } from '../../resources/sources/sources.types.js'
 import userBooksDao from '../../resources/user-books/user-books.dao.js'
-import { syncBooksFromSources } from '../../tasks/update-incomplete-books.task.js'
+import taskRunItemsDao from '../../resources/task-runs/task-run-items.dao.js'
+import taskRunsDao from '../../resources/task-runs/task-runs.dao.js'
+import { TaskAlreadyRunningError } from '../../resources/task-runs/task-runs.error.js'
+import { DBTaskRunItem, TaskName, TaskRunStatus, TaskRunTrigger } from '../../resources/task-runs/task-runs.interfaces.js'
+import { interruptStaleTaskRuns, startTaskRun } from '../../tasks/task-runner.js'
 import { BookCover } from '../../types.js'
 
 const BOOK_ID = 'sync-book'
@@ -69,6 +73,19 @@ async function insertBook (authors: string[], cover: BookCover): Promise<void> {
   })
 }
 
+/** Runs the task to the end and returns the id of its run */
+async function syncBooksFromSources (): Promise<string> {
+  const { run, done } = await startTaskRun(TaskName.SyncBooksFromSources, TaskRunTrigger.Manual)
+  await done
+  return run.id
+}
+
+async function onlyItem (runId: string): Promise<DBTaskRunItem> {
+  const items = await taskRunItemsDao.collection.find({ runId }).toArray()
+  expect(items).toHaveLength(1)
+  return items[0]
+}
+
 async function expectStoredData (authors: string[], cover: BookCover): Promise<void> {
   const book = await booksDao.collection.findOne({ _id: BOOK_ID })
   const userBook = await userBooksDao.collection.findOne({ _id: 'sync-user-book' })
@@ -79,9 +96,17 @@ async function expectStoredData (authors: string[], cover: BookCover): Promise<v
   expect(userBook?.bookCover).toEqual(cover)
 }
 
+// The test server does not go through App, and mongo.clean() drops the indexes, so each suite creates them
+beforeAll(async () => {
+  await taskRunsDao.init()
+  await taskRunItemsDao.init()
+})
+
 beforeEach(async () => {
   await booksDao.collection.deleteMany({})
   await userBooksDao.collection.deleteMany({})
+  await taskRunsDao.collection.deleteMany({})
+  await taskRunItemsDao.collection.deleteMany({})
 })
 
 afterEach(() => {
@@ -147,5 +172,82 @@ describe('syncBooksFromSources', () => {
     const book = await booksDao.collection.findOne({ _id: BOOK_ID })
     expect(book?.updatedAt).toEqual(OLD_DATE)
     await expectStoredData(['Existing author'], NO_COVER)
+  })
+})
+
+describe('syncBooksFromSources run record', () => {
+  it('should store a completed run with what it filled in each book', async () => {
+    await insertBook([], NO_COVER)
+    stubSources(googleVolume(['New author'], true), null)
+
+    const runId = await syncBooksFromSources()
+
+    const run = await taskRunsDao.collection.findOne({ _id: runId })
+    expect(run).toMatchObject({ taskName: TaskName.SyncBooksFromSources, trigger: TaskRunTrigger.Manual, status: TaskRunStatus.Completed, error: null })
+    expect(run?.finishedAt).toBeInstanceOf(Date)
+    expect(await onlyItem(runId)).toMatchObject({
+      bookId: BOOK_ID,
+      isbn: ISBN,
+      bookTitle: 'Title',
+      outcome: 'updated',
+      reason: null,
+      changes: { authors: ['New author'], cover: GOOGLE_COVER },
+      userBooksModified: 1,
+      errorMessage: null
+    })
+  })
+
+  it('should only store the fields it changed', async () => {
+    await insertBook(['Existing author'], NO_COVER)
+    stubSources(null, { title: 'Title', isbn_13: [ISBN], covers: [123] })
+
+    const runId = await syncBooksFromSources()
+
+    expect((await onlyItem(runId)).changes).toEqual({ authors: null, cover: OPEN_LIBRARY_COVER })
+  })
+
+  it('should store a skipped book when the sources do not bring what it is missing', async () => {
+    await insertBook(['Existing author'], NO_COVER)
+    stubSources(googleVolume(['Other author']), null)
+
+    const runId = await syncBooksFromSources()
+
+    expect(await onlyItem(runId)).toMatchObject({ outcome: 'skipped', reason: 'no_useful_data', changes: { authors: null, cover: null }, userBooksModified: 0 })
+  })
+
+  it('should store a skipped book when no source knows the ISBN', async () => {
+    await insertBook([], NO_COVER)
+    stubSources(null, null)
+
+    const runId = await syncBooksFromSources()
+
+    expect(await onlyItem(runId)).toMatchObject({ outcome: 'skipped', reason: 'not_found_in_sources' })
+  })
+
+  it('should store a skipped book without ISBN', async () => {
+    await insertBook([], NO_COVER)
+    // isbn13 is required: only a corrupt document has no ISBN, but the task must not stop on it
+    await booksDao.collection.updateOne({ _id: BOOK_ID }, { $unset: { isbn13: '' } })
+    stubSources(null, null)
+
+    const runId = await syncBooksFromSources()
+
+    expect(await onlyItem(runId)).toMatchObject({ isbn: null, outcome: 'skipped', reason: 'no_isbn' })
+  })
+
+  it('should not start a second run while one is in progress', async () => {
+    await taskRunsDao.create(TaskName.SyncBooksFromSources, TaskRunTrigger.Cron)
+
+    await expect(startTaskRun(TaskName.SyncBooksFromSources, TaskRunTrigger.Manual)).rejects.toBeInstanceOf(TaskAlreadyRunningError)
+  })
+
+  it('should mark as interrupted the runs left in progress', async () => {
+    const run = await taskRunsDao.create(TaskName.SyncBooksFromSources, TaskRunTrigger.Cron)
+
+    await interruptStaleTaskRuns()
+
+    const stored = await taskRunsDao.collection.findOne({ _id: run.id })
+    expect(stored?.status).toBe(TaskRunStatus.Interrupted)
+    expect(stored?.finishedAt).toBeInstanceOf(Date)
   })
 })

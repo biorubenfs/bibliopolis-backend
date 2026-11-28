@@ -20,5 +20,6 @@ export enum ApiRestErrorCode {
   TagLimitReached = 'TAG LIMIT REACHED',
   LibraryMembersLimitReached = 'LIBRARY MEMBERS LIMIT REACHED',
   CoverNotAvailable = 'COVER NOT AVAILABLE',
-  InvalidTemplateVariable = 'INVALID TEMPLATE VARIABLE'
+  InvalidTemplateVariable = 'INVALID TEMPLATE VARIABLE',
+  TaskAlreadyRunning = 'TASK ALREADY RUNNING'
 }
