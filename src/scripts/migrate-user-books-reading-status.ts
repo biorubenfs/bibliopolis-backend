@@ -6,9 +6,9 @@ async function migrateUserBooksReadingStatus (): Promise<void> {
   await mongo.start()
 
   const status = await userBooksDao.collection.updateMany({ readingStatus: { $exists: false } }, { $set: { readingStatus: null } })
-  const finishedAt = await userBooksDao.collection.updateMany({ finishedAt: { $exists: false } }, { $set: { finishedAt: null } })
+  const finishedYear = await userBooksDao.collection.updateMany({ finishedYear: { $exists: false } }, { $set: { finishedYear: null } })
 
-  console.log(`User books migrated: readingStatus ${status.modifiedCount}, finishedAt ${finishedAt.modifiedCount}`)
+  console.log(`User books migrated: readingStatus ${status.modifiedCount}, finishedYear ${finishedYear.modifiedCount}`)
   await mongo.stop()
 }
 

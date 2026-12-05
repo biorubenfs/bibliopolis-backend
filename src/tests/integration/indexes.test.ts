@@ -134,15 +134,15 @@ describe('user books indexes', () => {
     expect(plan.executionStats.totalKeysExamined).toBe(plan.executionStats.nReturned)
   })
 
-  it('should list the books read in a year by finish date from an index, without sorting in memory', async () => {
+  it('should list the books read in a year by finish year from an index, without sorting in memory', async () => {
     const plan = await userBooksDao.collection
       .find({
         userId: user01Id,
         'libraries.0': { $exists: true },
         readingStatus: ReadingStatus.READ,
-        finishedAt: { $gte: new Date('2026-01-01T00:00:00.000Z'), $lt: new Date('2027-01-01T00:00:00.000Z') }
+        finishedYear: 2026
       })
-      .sort({ finishedAt: -1, _id: -1 })
+      .sort({ finishedYear: -1, _id: -1 })
       .limit(10)
       .explain('executionStats')
 

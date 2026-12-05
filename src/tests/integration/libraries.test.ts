@@ -569,7 +569,7 @@ describe('libraries books management tests', async () => {
     expect(stored?.createdAt.getTime()).toBeGreaterThanOrEqual(before.getTime())
     expect(stored?.updatedAt).toEqual(stored?.createdAt)
     expect(stored?.readingStatus).toBeNull()
-    expect(stored?.finishedAt).toBeNull()
+    expect(stored?.finishedYear).toBeNull()
   })
 
   it('POST /libraries/:id/books - should keep the creation date of a user book added to another library', async () => {
@@ -872,7 +872,7 @@ describe('user-books tests', async () => {
 
     const url = new URL(`user-books/${userBookId}`, testUtils.TESTS_BASE_URL)
 
-    const body = { rating: 6, notes: 'loremipsum', readingStatus: null, finishedAt: null }
+    const body = { rating: 6, notes: 'loremipsum', readingStatus: null, finishedYear: null }
 
     const response = await fetch(url, {
       headers: {
@@ -898,7 +898,7 @@ describe('user-books tests', async () => {
 
     const url = new URL(`user-books/${userBookId}`, testUtils.TESTS_BASE_URL)
 
-    const body = { rating: 6, notes: 'loremipsum', readingStatus: null, finishedAt: null }
+    const body = { rating: 6, notes: 'loremipsum', readingStatus: null, finishedYear: null }
 
     const response = await fetch(url, {
       headers: {
