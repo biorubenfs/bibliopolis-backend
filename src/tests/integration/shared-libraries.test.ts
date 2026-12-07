@@ -99,7 +99,7 @@ function newGuestRossiya (data: Partial<DBUserBook>): DBUserBook {
     rating: null,
     notes: null,
     readingStatus: null,
-    finishedAt: null,
+    finishedYear: null,
     createdAt: now,
     updatedAt: now,
     ...data
@@ -194,7 +194,7 @@ describe('access to the shared libraries', () => {
 
   it('a member should not read nor change the user books of the owner', async () => {
     const read = await request('GET', `/user-books/${ownerRossiyaId}`, guestAuth)
-    const changed = await request('PATCH', `/user-books/${ownerRossiyaId}`, guestAuth, { rating: 1, notes: null, readingStatus: null, finishedAt: null })
+    const changed = await request('PATCH', `/user-books/${ownerRossiyaId}`, guestAuth, { rating: 1, notes: null, readingStatus: null, finishedYear: null })
 
     expect(read.status).toBe(404)
     expect(changed.status).toBe(404)
@@ -663,7 +663,7 @@ describe('privacy of the owner', () => {
     await setShareRatings(firstLibraryId, shareRatings)
     await userBooksDao.collection.updateOne(
       { _id: ownerRossiyaId },
-      { $set: { readingStatus: ReadingStatus.READ, finishedAt: new Date('2026-03-14T00:00:00.000Z') } }
+      { $set: { readingStatus: ReadingStatus.READ, finishedYear: 2026 } }
     )
 
     const responses = await Promise.all([
@@ -674,8 +674,7 @@ describe('privacy of the owner', () => {
     for (const { status, text } of responses) {
       expect(status).toBe(200)
       expect(text).not.toContain('readingStatus')
-      expect(text).not.toContain('finishedAt')
-      expect(text).not.toContain('2026-03-14')
+      expect(text).not.toContain('finishedYear')
     }
   })
 

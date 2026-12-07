@@ -32,7 +32,7 @@ const extraUserBooks = [
     bookIsbn10: '0307474720',
     notes: null,
     readingStatus: null,
-    finishedAt: null,
+    finishedYear: null,
     rating: null,
     bookCover: { source: 'open_library', value: null },
     createdAt: new Date('2000-01-01T00:00:00.000Z'),
@@ -49,7 +49,7 @@ const extraUserBooks = [
     bookIsbn10: '0321714113',
     notes: null,
     readingStatus: null,
-    finishedAt: null,
+    finishedYear: null,
     rating: null,
     bookCover: { source: 'open_library', value: null },
     createdAt: new Date('2000-01-01T00:00:00.000Z'),
@@ -67,7 +67,7 @@ const extraUserBooks = [
     bookIsbn10: '0000000002',
     notes: null,
     readingStatus: null,
-    finishedAt: null,
+    finishedYear: null,
     rating: null,
     bookCover: { source: 'open_library', value: null },
     createdAt: new Date('2000-01-01T00:00:00.000Z'),
@@ -250,7 +250,7 @@ describe('GET /user-books?search', () => {
 
 describe('PATCH /user-books/:id', () => {
   it('should reject an opinion on a book that is not in any library', async () => {
-    const { status, body } = await patchUserBook(removedId, { rating: 8, notes: 'not mine anymore', readingStatus: null, finishedAt: null })
+    const { status, body } = await patchUserBook(removedId, { rating: 8, notes: 'not mine anymore', readingStatus: null, finishedYear: null })
 
     expect(status).toBe(404)
     expect(body.errorCode).toBe(ApiRestErrorCode.NotFoundError)
@@ -264,7 +264,7 @@ describe('PATCH /user-books/:id', () => {
     await userBooksDao.collection.updateOne({ _id: removedId }, { $set: { libraries: [secondLibraryId] } })
 
     try {
-      const { status, body } = await patchUserBook(removedId, { rating: 8, notes: 'mine again', readingStatus: null, finishedAt: null })
+      const { status, body } = await patchUserBook(removedId, { rating: 8, notes: 'mine again', readingStatus: null, finishedYear: null })
 
       expect(status).toBe(200)
       expect(body.results.attributes.rating).toBe(8)
@@ -276,7 +276,7 @@ describe('PATCH /user-books/:id', () => {
 
   it('should change the update date but not the creation date', async () => {
     const before = new Date()
-    const { status, body } = await patchUserBook(primerId, { rating: 7, notes: null, readingStatus: null, finishedAt: null })
+    const { status, body } = await patchUserBook(primerId, { rating: 7, notes: null, readingStatus: null, finishedYear: null })
 
     expect(status).toBe(200)
     expect(body.results.attributes.createdAt).toBe('2000-01-01T00:00:00.000Z')
@@ -289,9 +289,9 @@ describe('PATCH /user-books/:id', () => {
 describe('PATCH /user-books/:id - reading status', () => {
   const opinion = { rating: null, notes: null }
 
-  /** A day as YYYY-MM-DD, counted from today in UTC. */
-  function utcDay (offsetDays: number): string {
-    return new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  /** The year of a day counted from today in UTC. */
+  function utcYear (offsetDays: number): number {
+    return new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000).getUTCFullYear()
   }
 
   it('should start without a reading status', async () => {
@@ -300,82 +300,90 @@ describe('PATCH /user-books/:id - reading status', () => {
     expect(status).toBe(200)
     for (const result of body.results) {
       expect(result.attributes.readingStatus).toBeNull()
-      expect(result.attributes.finishedAt).toBeNull()
+      expect(result.attributes.finishedYear).toBeNull()
     }
   })
 
-  it.each(['to_read', 'reading', 'read', null])('should set the status %s without a finish date', async (readingStatus) => {
-    const { status, body } = await patchUserBook(primerId, { ...opinion, readingStatus, finishedAt: null })
+  it.each(['to_read', 'reading', 'read', null])('should set the status %s without a finish year', async (readingStatus) => {
+    const { status, body } = await patchUserBook(primerId, { ...opinion, readingStatus, finishedYear: null })
 
     expect(status).toBe(200)
     expect(body.results.attributes.readingStatus).toBe(readingStatus)
-    expect(body.results.attributes.finishedAt).toBeNull()
+    expect(body.results.attributes.finishedYear).toBeNull()
   })
 
-  it('should store the finish date of a read book as a day at 00:00 UTC', async () => {
-    const { status, body } = await patchUserBook(primerId, { ...opinion, readingStatus: 'read', finishedAt: '2026-03-14' })
+  it('should store the finish year of a read book', async () => {
+    const { status, body } = await patchUserBook(primerId, { ...opinion, readingStatus: 'read', finishedYear: 2024 })
 
     expect(status).toBe(200)
     expect(body.results.attributes.readingStatus).toBe('read')
-    expect(body.results.attributes.finishedAt).toBe('2026-03-14')
+    expect(body.results.attributes.finishedYear).toBe(2024)
     const stored = await userBooksDao.collection.findOne({ _id: primerId })
-    expect(stored?.finishedAt).toEqual(new Date('2026-03-14T00:00:00.000Z'))
+    expect(stored?.finishedYear).toBe(2024)
+    expect(stored).not.toHaveProperty('finishedAt')
   })
 
-  it('should clear the finish date when a read book goes back to another status', async () => {
-    await patchUserBook(primerId, { ...opinion, readingStatus: 'read', finishedAt: '2026-03-14' })
+  it('should clear the finish year when a read book goes back to another status', async () => {
+    await patchUserBook(primerId, { ...opinion, readingStatus: 'read', finishedYear: 2024 })
 
-    const { status, body } = await patchUserBook(primerId, { ...opinion, readingStatus: 'to_read', finishedAt: null })
+    const { status, body } = await patchUserBook(primerId, { ...opinion, readingStatus: 'to_read', finishedYear: null })
 
     expect(status).toBe(200)
-    expect(body.results.attributes.finishedAt).toBeNull()
+    expect(body.results.attributes.finishedYear).toBeNull()
     const stored = await userBooksDao.collection.findOne({ _id: primerId })
     expect(stored?.readingStatus).toBe('to_read')
-    expect(stored?.finishedAt).toBeNull()
+    expect(stored?.finishedYear).toBeNull()
   })
 
-  it.each(['to_read', 'reading', null])('should reject a finish date with the status %s', async (readingStatus) => {
+  it.each(['to_read', 'reading', null])('should reject a finish year with the status %s', async (readingStatus) => {
     const before = await userBooksDao.collection.findOne({ _id: primerId })
 
-    const { status, body } = await patchUserBook(primerId, { ...opinion, readingStatus, finishedAt: '2026-03-14' })
+    const { status, body } = await patchUserBook(primerId, { ...opinion, readingStatus, finishedYear: 2024 })
 
     expect(status).toBe(400)
-    expect(body.validationError[0].path).toEqual(['finishedAt'])
-    expect(body.validationError[0].message).toBe('only a read book can have a finish date')
+    expect(body.validationError[0].path).toEqual(['finishedYear'])
+    expect(body.validationError[0].message).toBe('only a read book can have a finish year')
     expect(await userBooksDao.collection.findOne({ _id: primerId })).toEqual(before)
   })
 
-  it('should accept tomorrow in UTC, which is already today ahead of UTC', async () => {
-    const { status, body } = await patchUserBook(primerId, { ...opinion, readingStatus: 'read', finishedAt: utcDay(1) })
+  it('should accept the year of tomorrow in UTC, which may already have started ahead of UTC', async () => {
+    const { status, body } = await patchUserBook(primerId, { ...opinion, readingStatus: 'read', finishedYear: utcYear(1) })
 
     expect(status).toBe(200)
-    expect(body.results.attributes.finishedAt).toBe(utcDay(1))
+    expect(body.results.attributes.finishedYear).toBe(utcYear(1))
   })
 
-  it('should reject a finish date in the future', async () => {
-    const { status, body } = await patchUserBook(primerId, { ...opinion, readingStatus: 'read', finishedAt: utcDay(2) })
+  it('should reject a finish year in the future', async () => {
+    const { status, body } = await patchUserBook(primerId, { ...opinion, readingStatus: 'read', finishedYear: utcYear(1) + 1 })
 
     expect(status).toBe(400)
-    expect(body.validationError[0].path).toEqual(['finishedAt'])
-    expect(body.validationError[0].message).toBe('the finish date cannot be in the future')
+    expect(body.validationError[0].path).toEqual(['finishedYear'])
+    expect(body.validationError[0].message).toBe('the finish year cannot be in the future')
   })
 
-  it.each(['14/03/2026', '2026-02-30', '2026-03-14T10:00:00.000Z', ''])('should reject the finish date %j', async (finishedAt) => {
-    const { status, body } = await patchUserBook(primerId, { ...opinion, readingStatus: 'read', finishedAt })
+  it('should accept 2000 as the oldest finish year', async () => {
+    const { status, body } = await patchUserBook(primerId, { ...opinion, readingStatus: 'read', finishedYear: 2000 })
+
+    expect(status).toBe(200)
+    expect(body.results.attributes.finishedYear).toBe(2000)
+  })
+
+  it.each([1999, 2024.5, '2024', '2024-03-14', ''])('should reject the finish year %j', async (finishedYear) => {
+    const { status, body } = await patchUserBook(primerId, { ...opinion, readingStatus: 'read', finishedYear })
 
     expect(status).toBe(400)
-    expect(body.validationError[0].path).toEqual(['finishedAt'])
+    expect(body.validationError[0].path).toEqual(['finishedYear'])
   })
 
   it('should reject an unknown status', async () => {
-    const { status, body } = await patchUserBook(primerId, { ...opinion, readingStatus: 'abandoned', finishedAt: null })
+    const { status, body } = await patchUserBook(primerId, { ...opinion, readingStatus: 'abandoned', finishedYear: null })
 
     expect(status).toBe(400)
     expect(body.validationError[0].path).toEqual(['readingStatus'])
   })
 
-  it.each(['readingStatus', 'finishedAt'])('should require %s', async (field) => {
-    const fullBody: Record<string, unknown> = { ...opinion, readingStatus: null, finishedAt: null }
+  it.each(['readingStatus', 'finishedYear'])('should require %s', async (field) => {
+    const fullBody: Record<string, unknown> = { ...opinion, readingStatus: null, finishedYear: null }
     const { [field]: _missing, ...body } = fullBody
 
     const response = await patchUserBook(primerId, body)
@@ -402,28 +410,26 @@ describe('GET /user-books?readingStatus&readYear', () => {
       notes: null,
       rating: null,
       readingStatus,
-      finishedAt: null,
+      finishedYear: null,
       bookCover: { source: 'open_library', value: null },
       createdAt: new Date('2000-01-01T00:00:00.000Z'),
       updatedAt: new Date('2000-01-01T00:00:00.000Z')
     }
   }
 
-  async function setStatus (id: string, readingStatus: string | null, finishedAt: string | null): Promise<void> {
-    await userBooksDao.collection.updateOne(
-      { _id: id },
-      { $set: { readingStatus: readingStatus as any, finishedAt: finishedAt == null ? null : new Date(finishedAt) } }
-    )
+  async function setStatus (id: string, readingStatus: string | null, finishedYear: number | null): Promise<void> {
+    await userBooksDao.collection.updateOne({ _id: id }, { $set: { readingStatus: readingStatus as any, finishedYear } })
   }
 
   beforeAll(async () => {
-    await setStatus(rossiyaId, 'read', '2026-03-14T00:00:00.000Z')
-    await setStatus(solitudeId, 'read', '2026-01-01T00:00:00.000Z')
-    await setStatus(lightningId, 'read', '2025-12-31T00:00:00.000Z')
+    // Within the same year, the newest first: solitude was added after rossiya
+    await setStatus(rossiyaId, 'read', 2026)
+    await setStatus(solitudeId, 'read', 2026)
+    await setStatus(lightningId, 'read', 2025)
     await setStatus(primerId, 'read', null)
     await setStatus(itNeverHappenedId, null, null)
     // Read in 2026, but removed from all its libraries: never listed
-    await setStatus(removedId, 'read', '2026-05-01T00:00:00.000Z')
+    await setStatus(removedId, 'read', 2026)
     await userBooksDao.collection.insertMany([extraBook(readingId, 'reading', 1), extraBook(toReadId, 'to_read', 2)] as any)
   })
 
@@ -431,11 +437,11 @@ describe('GET /user-books?readingStatus&readYear', () => {
     await userBooksDao.collection.deleteMany({ _id: { $in: [readingId, toReadId] } })
   })
 
-  it('should list the read books by the day they were finished, those without it at the end', async () => {
+  it('should list the read books by the year they were finished, those without it at the end', async () => {
     const { status, body } = await listUserBooks({ readingStatus: 'read' })
 
     expect(status).toBe(200)
-    expect(ids(body)).toEqual([rossiyaId, solitudeId, lightningId, primerId])
+    expect(ids(body)).toEqual([solitudeId, rossiyaId, lightningId, primerId])
     expect(body.paginationInfo.total).toBe(4)
   })
 
@@ -452,10 +458,10 @@ describe('GET /user-books?readingStatus&readYear', () => {
   })
 
   it.each([
-    ['2026', [rossiyaId, solitudeId]],
+    ['2026', [solitudeId, rossiyaId]],
     ['2025', [lightningId]],
     ['2024', []]
-  ])('should list the books read in %s, from the 1st of January to the 31st of December', async (readYear, expected) => {
+  ])('should list the books read in %s', async (readYear, expected) => {
     const { status, body } = await listUserBooks({ readingStatus: 'read', readYear })
 
     expect(status).toBe(200)
@@ -478,7 +484,7 @@ describe('GET /user-books?readingStatus&readYear', () => {
       await listUserBooks({ readingStatus: 'read', skip: String(skip), limit: '1' })
     ))
 
-    expect(pages.flatMap((page) => ids(page.body))).toEqual([rossiyaId, solitudeId, lightningId, primerId])
+    expect(pages.flatMap((page) => ids(page.body))).toEqual([solitudeId, rossiyaId, lightningId, primerId])
   })
 
   it('should keep the newest first with any other status', async () => {

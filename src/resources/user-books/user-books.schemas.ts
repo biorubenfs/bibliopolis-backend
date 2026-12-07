@@ -2,9 +2,12 @@ import { z } from 'zod'
 import { paginationQuerySchema } from '../../pagination.schema.js'
 import { UserBookRating, DownloadFormat, ReadingStatus } from './user-books.interfaces.js'
 
-/** Today in UTC plus one day, as YYYY-MM-DD: a day that is already today somewhere ahead of UTC is not in the future. */
-function latestAllowedDay (): string {
-  return new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+/** The oldest year a book can be finished in, the same one the frontend offers. */
+export const FIRST_FINISHED_YEAR = 2000
+
+/** The year of tomorrow in UTC: on the 31st of December, the new year has already started somewhere ahead of UTC. */
+function latestAllowedYear (): number {
+  return new Date(Date.now() + 24 * 60 * 60 * 1000).getUTCFullYear()
 }
 
 export const userBookUpdateSchema = z.object({
@@ -15,21 +18,17 @@ export const userBookUpdateSchema = z.object({
   rating: z.nativeEnum(UserBookRating).nullable(),
   notes: z.string().trim().max(150).nullable(),
   readingStatus: z.nativeEnum(ReadingStatus).nullable(),
-  // A day, without time. YYYY-MM-DD strings sort as dates
-  finishedAt: z.string().date().nullable()
+  // Only the year, not the day
+  finishedYear: z.number().int().min(FIRST_FINISHED_YEAR).nullable()
 }).superRefine((data, ctx) => {
-  if (data.finishedAt == null) return
+  if (data.finishedYear == null) return
   if (data.readingStatus !== ReadingStatus.READ) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['finishedAt'], message: 'only a read book can have a finish date' })
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['finishedYear'], message: 'only a read book can have a finish year' })
   }
-  if (data.finishedAt > latestAllowedDay()) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['finishedAt'], message: 'the finish date cannot be in the future' })
+  if (data.finishedYear > latestAllowedYear()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['finishedYear'], message: 'the finish year cannot be in the future' })
   }
-}).transform((data) => ({
-  ...data,
-  // Stored at 00:00 UTC, so the day does not change with the time zone
-  finishedAt: data.finishedAt == null ? null : new Date(`${data.finishedAt}T00:00:00.000Z`)
-}))
+})
 
 /** In the query, the books without a reading status: null cannot be sent as a query param. */
 export const WITHOUT_READING_STATUS = 'none'

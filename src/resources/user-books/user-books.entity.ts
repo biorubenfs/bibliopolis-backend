@@ -15,8 +15,8 @@ export class UserBookEntity extends Entity<EntityType.UserBooks> {
   readonly rating: null | UserBookRating
   readonly notes: null | string
   readonly readingStatus: null | ReadingStatus
-  /** The day the book was finished, at 00:00 UTC. Only a read book may have it, and it may not */
-  readonly finishedAt: null | Date
+  /** The year the book was finished. Only a read book may have it, and it may not */
+  readonly finishedYear: null | number
   readonly userId: string
   readonly createdAt: Date
   readonly updatedAt: Date
@@ -33,7 +33,7 @@ export class UserBookEntity extends Entity<EntityType.UserBooks> {
     this.rating = data.rating
     this.notes = data.notes
     this.readingStatus = data.readingStatus
-    this.finishedAt = data.finishedAt
+    this.finishedYear = data.finishedYear
     this.userId = data.userId
     this.createdAt = data.createdAt
     this.updatedAt = data.updatedAt
@@ -51,8 +51,7 @@ export class UserBookEntity extends Entity<EntityType.UserBooks> {
       rating: this.rating,
       notes: this.notes,
       readingStatus: this.readingStatus,
-      // A day, without time: YYYY-MM-DD
-      finishedAt: this.finishedAt?.toISOString().slice(0, 10) ?? null,
+      finishedYear: this.finishedYear,
       userId: this.userId,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt

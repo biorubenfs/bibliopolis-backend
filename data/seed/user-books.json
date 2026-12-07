@@ -8,7 +8,7 @@
     "notes": "Lorem ipsum",
     "rating": 5,
     "readingStatus": "read",
-    "finishedAt": "2026-03-14T00:00:00.000Z",
+    "finishedYear": 2026,
     "bookCover": {
       "source": "open_library",
       "value": "1304487"
@@ -29,7 +29,7 @@
     "notes": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer lobortis libero id sem egestas, ut scelerisque nisi mattis. Maecenas auctor. ",
     "rating": null,
     "readingStatus": "reading",
-    "finishedAt": null,
+    "finishedYear": null,
     "bookCover": {
       "source": "open_library",
       "value": "1715106"
@@ -49,7 +49,7 @@
     "notes": null,
     "rating": 10,
     "readingStatus": "to_read",
-    "finishedAt": null,
+    "finishedYear": null,
     "bookCover": {
       "source": "open_library",
       "value": "12861662"

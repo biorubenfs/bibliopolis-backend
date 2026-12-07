@@ -21,7 +21,7 @@ export interface UserBooksFilter {
   search?: string
   /** null for the books without a reading status; undefined does not filter */
   readingStatus?: ReadingStatus | null
-  /** The books finished that year, in UTC */
+  /** The books finished that year */
   readYear?: number
 }
 
@@ -53,18 +53,16 @@ function buildMongoFilter (filters: UserBooksFilter): Filter<DBUserBook> {
     ...(filters.userId != null ? { userId: filters.userId } : {}),
     ...(filters.search != null && filters.search !== '' ? buildSearchMatch(filters.search) : {}),
     ...(filters.readingStatus !== undefined ? { readingStatus: filters.readingStatus } : {}),
-    ...(filters.readYear != null
-      ? { finishedAt: { $gte: new Date(Date.UTC(filters.readYear, 0, 1)), $lt: new Date(Date.UTC(filters.readYear + 1, 0, 1)) } }
-      : {})
+    ...(filters.readYear != null ? { finishedYear: filters.readYear } : {})
   }
 }
 
 /**
- * Newest first: ULIDs sort by creation time. The read books, by the day they were finished, those without it at the end
+ * Newest first: ULIDs sort by creation time. The read books, by the year they were finished, those without it at the end
  * (null sorts first in ascending order). The _id breaks the ties, so the pages do not overlap.
  */
 function buildSort (filters: UserBooksFilter): Sort {
-  return filters.readingStatus === ReadingStatus.READ ? { finishedAt: -1, _id: -1 } : { _id: -1 }
+  return filters.readingStatus === ReadingStatus.READ ? { finishedYear: -1, _id: -1 } : { _id: -1 }
 }
 
 /*
@@ -106,9 +104,9 @@ class UserBooksDao extends Dao<DBUserBook> {
     // Same order as list(), so the pages come out of the index without sorting every book of the user in memory
     await this.collection.createIndex({ userId: 1, _id: -1 })
     await this.collection.createIndex({ userId: 1, libraries: 1, _id: -1 })
-    // The books of a user with a reading status, newest first, and the read ones by the day they were finished
+    // The books of a user with a reading status, newest first, and the read ones by the year they were finished
     await this.collection.createIndex({ userId: 1, readingStatus: 1, _id: -1 })
-    await this.collection.createIndex({ userId: 1, readingStatus: 1, finishedAt: -1, _id: -1 })
+    await this.collection.createIndex({ userId: 1, readingStatus: 1, finishedYear: -1, _id: -1 })
     // syncBookData filters by book only: without this index it scans the whole collection
     await this.collection.createIndex({ bookId: 1 })
   }
@@ -145,7 +143,7 @@ class UserBooksDao extends Dao<DBUserBook> {
           rating: null,
           notes: null,
           readingStatus: null,
-          finishedAt: null,
+          finishedYear: null,
           createdAt: now,
           updatedAt: now
         },

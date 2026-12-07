@@ -11,7 +11,7 @@
     "notes": null,
     "rating": null,
     "readingStatus": null,
-    "finishedAt": null,
+    "finishedYear": null,
     "bookCover": {
       "source": "open_library",
       "value": null
@@ -31,7 +31,7 @@
     "notes": null,
     "rating": null,
     "readingStatus": null,
-    "finishedAt": null,
+    "finishedYear": null,
     "bookCover": {
       "source": "open_library",
       "value": null
@@ -51,7 +51,7 @@
     "notes": null,
     "rating": null,
     "readingStatus": null,
-    "finishedAt": null,
+    "finishedYear": null,
     "bookCover": {
       "source": "open_library",
       "value": null
@@ -71,7 +71,7 @@
     "notes": null,
     "rating": null,
     "readingStatus": null,
-    "finishedAt": null,
+    "finishedYear": null,
     "bookCover": {
       "source": "open_library",
       "value": null
@@ -91,7 +91,7 @@
     "notes": null,
     "rating": null,
     "readingStatus": null,
-    "finishedAt": null,
+    "finishedYear": null,
     "bookCover": {
       "source": "open_library",
       "value": null

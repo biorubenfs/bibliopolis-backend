@@ -66,7 +66,7 @@ async function insertBook (authors: string[], cover: BookCover): Promise<void> {
     rating: null,
     notes: null,
     readingStatus: null,
-    finishedAt: null,
+    finishedYear: null,
     userId: 'sync-user',
     createdAt: OLD_DATE,
     updatedAt: OLD_DATE
